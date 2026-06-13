@@ -1,0 +1,204 @@
+<?xml version="1.0"?>
+<robot name="my_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="PI" value="3.1415926535"/>
+
+  <!-- simple default inertial: diagonal tensor, mass as parameter -->
+  <xacro:macro name="default_inertial" params="mass">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="1e-3" iyy="1e-3" izz="1e-3" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- fixed reference frame -->
+  <link name="world"/>
+
+  <!-- first visible link -->
+  <link name="base_link">
+    <visual>
+      <origin rpy="0 0 0" xyz="-0.5 -0.5 0"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/basement.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="-0.5 -0.5 0"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/basement.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.5"/>
+  </link>
+
+  <joint name="virtual_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin rpy="0 0 0" xyz="0 0 0"/>
+  </joint>
+
+  <!-- base_plate -->
+  <link name="base_plate">
+    <visual>
+      <origin rpy="0 0 0" xyz="-0.39 -0.39 -0.56"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/base_plate.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="-0.39 -0.39 -0.56"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/base_plate.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.2"/>
+  </link>
+
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="base_plate"/>
+    <axis xyz="0 0 1"/>
+    <origin rpy="0 0 0" xyz="0 0 0.307"/>
+    <limit lower="-${PI}" upper="${PI}" effort="10" velocity="1"/>
+  </joint>
+
+  <!-- forward_drive_arm -->
+  <link name="forward_drive_arm">
+    <visual>
+      <origin rpy="0 -${PI/2} ${PI/2}" xyz="0.19 0.06 -0.08"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/forward_drive_arm.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 -${PI/2} ${PI/2}" xyz="0.19 0.06 -0.08"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/forward_drive_arm.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.2"/>
+  </link>
+
+  <joint name="joint2" type="revolute">
+    <parent link="base_plate"/>
+    <child link="forward_drive_arm"/>
+    <axis xyz="0 0 1"/>
+    <origin rpy="${-PI/2} 0 ${-PI/2}" xyz="0 0 0.35"/>
+    <limit lower="${-PI/2}" upper="${PI/2}" effort="10" velocity="1"/>
+  </joint>
+
+  <!-- horizontal_arm -->
+  <link name="horizontal_arm">
+    <visual>
+      <origin rpy="${PI/2} 0 ${PI/2}" xyz="-0.03 -0.4 -0.06"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/horizontal_arm.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="${PI/2} 0 ${PI/2}" xyz="-0.03 -0.4 -0.06"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/horizontal_arm.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.2"/>
+  </link>
+
+  <joint name="joint3" type="revolute">
+    <parent link="forward_drive_arm"/>
+    <child link="horizontal_arm"/>
+    <axis xyz="0 0 1"/>
+    <origin rpy="${PI/2} 0 ${-PI/2}" xyz="0 0 0.8"/>
+    <limit lower="${-PI/2}" upper="${PI/2}" effort="10" velocity="1"/>
+  </joint>
+
+  <!-- claw_support -->
+  <link name="claw_support">
+    <visual>
+      <origin rpy="0 0 ${PI/2}" xyz="0 -0.05 -0.15"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/claw_support.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 ${PI/2}" xyz="0 -0.05 -0.15"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/claw_support.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.1"/>
+  </link>
+
+  <joint name="horizontal_arm_to_claw_support" type="fixed">
+    <parent link="horizontal_arm"/>
+    <child link="claw_support"/>
+    <origin rpy="0 ${PI/2} 0" xyz="0 0.55 0"/>
+  </joint>
+
+  <!-- gripper_right -->
+  <link name="gripper_right">
+    <visual>
+      <origin rpy="0 0 -${PI/2}" xyz="-0.1 0.5 -0.1"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/right_finger.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 -${PI/2}" xyz="-0.1 0.5 -0.1"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/right_finger.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.05"/>
+  </link>
+
+  <joint name="joint4" type="revolute">
+    <parent link="claw_support"/>
+    <child link="gripper_right"/>
+    <axis xyz="1 0 0"/>
+    <origin rpy="0 0 0" xyz="0 0 0"/>
+    <limit lower="0" upper="${PI/4}" effort="10" velocity="1"/>
+  </joint>
+
+  <!-- gripper_left (mimics joint4) -->
+  <link name="gripper_left">
+    <visual>
+      <origin rpy="0 0 -${PI/2}" xyz="-0.04 0.5 -0.1"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/left_finger.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 -${PI/2}" xyz="-0.04 0.5 -0.1"/>
+      <geometry>
+        <mesh filename="package://my_robot_description/meshes/left_finger.STL"
+              scale="0.01 0.01 0.01"/>
+      </geometry>
+    </collision>
+    <xacro:default_inertial mass="0.05"/>
+  </link>
+
+  <joint name="joint5" type="revolute">
+    <parent link="claw_support"/>
+    <child link="gripper_left"/>
+    <axis xyz="1 0 0"/>
+    <origin rpy="0 0 0" xyz="0 0 0"/>
+    <limit lower="0" upper="${PI/4}" effort="10" velocity="1"/>
+    <mimic joint="joint4" multiplier="-1"/>
+  </joint>
+
+</robot>
